@@ -1,8 +1,9 @@
 import { Response, Router } from "express";
 import authMiddleware from "../middleware/authMiddleware";
 import pool from "../config/db";
-import { Reading } from "../types/types";
+import { Reading, ReadingInput, Slot } from "../types/types";
 import { DatabaseError } from "pg";
+import { checkDayLimits, validateReading } from "../middleware/validatations";
 
 const COLUMNS = 'id, reading_date AS date, slot, value';
 
@@ -12,6 +13,17 @@ router.use(authMiddleware);
 // Manuallly We are making sure parseId are positive number 
 const parseId = (text: unknown): number => (typeof text === 'string' && /^[1-9]\d{0,8}$/.test(text) ? Number(text) : 0);
 
+async function findError(userId: number, body: ReadingInput, excludeId = 0) {
+  const error = validateReading(body);
+  if (error) return { status: 400, message: error };
+
+  const { rows } = await pool.query<{ slot: Slot }>(
+    'SELECT slot FROM readings WHERE user_id = $1 AND reading_date = $2 AND id <> $3',
+    [userId, body.date, excludeId]
+  );
+  const limitError = checkDayLimits(rows, body.slot as Slot);
+  return limitError ? { status: 409, message: limitError } : null;
+}
 
 router.get('/', async (req, res) => {
   const { rows } = await pool.query<Reading>(
@@ -26,9 +38,13 @@ router.get('/', async (req, res) => {
 router.post('/', async (req, res) => {
   const body = req.body || {};
 
-//   we have to handle the error
-
-await save(
+  const error = await findError(req.userId, body);
+  if (error) {
+    res.status(error.status).json({ error: error.message });
+    return;
+  }
+  
+  await save(
     res,
     201,
     `INSERT INTO readings (user_id, reading_date, slot, value)
@@ -47,12 +63,13 @@ router.put('/:id', async (req, res) => {
     res.status(404).json({ error: 'Reading not found.' });
     return;
   }
-  
-  const body = req.body || {};
-  
-  
-  //   we have to handle the error
 
+  const body = req.body || {};
+  const error = await findError(req.userId, body, id);
+  if (error) {
+    res.status(error.status).json({ error: error.message });
+    return;
+  }
 
   await save(
     res,
@@ -85,7 +102,6 @@ async function save(res: Response, status: number, sql: string, params: unknown[
     }
     res.status(status).json(rows[0]);
   } catch (err) {
-
     if (!(err instanceof DatabaseError) || err.code !== '23505') throw err;
     res.status(409).json({ error: 'A reading already exists for this date and slot.' });
   }
