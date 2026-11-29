@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import bcrypt from 'bcrypt';
 import pool from '../config/db';
+import { User } from '../types/types';
+import { createToken } from '../auth';
 
 
 
@@ -48,5 +50,20 @@ router.post('/register', async (req, res) => {
 });
 
 
+router.post('/login', async (req, res) => {
+  const email = clean(req.body?.email).toLowerCase();
+  const password = typeof req.body?.password === 'string' ? req.body.password : '';
+  // console.log("we are in the post request");
+  
+  const { rows } = await pool.query<User>('SELECT * FROM users WHERE email = $1', [email]);
+  const user = rows[0];
+// console.log("checking password comparision", await bcrypt.compare(password, user.password_hash));
+
+  if (!user || !(await bcrypt.compare(password, user.password_hash))) {
+    res.status(401).json({ error: 'Wrong email or password.' });
+    return;
+  }
+  res.json({ token: createToken(user.id), user: { name: user.name, email: user.email } });
+});
 
 export default router;
