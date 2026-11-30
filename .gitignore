@@ -1,25 +1,5 @@
 
-# Dependencies
 node_modules/
-
-# Environment variables
 .env
-.env.*
-
-# Build files
 dist/
-
-# Markdown documentation
-*.md
-
-# ZIP archives
-*.zip
-
-# Temporary files
 *.log
-
-# Local folder
-weba/
-
-
-*.gitignore
