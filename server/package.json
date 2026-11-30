@@ -3,6 +3,7 @@
     "start": "tsx src/index.ts",
     "dev": "tsx watch src/index.ts",
     "db:setup": "tsx -r dotenv/config src/config/setup.ts",
+    "db:seed": "tsx -r dotenv/config src/config/seed.ts",
     "typecheck": "tsc",
     "test": "jest",
     "test:watch": "jest --watch"
