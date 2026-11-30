@@ -12,9 +12,9 @@ export default function Header() {
       <h1 className="text-2xl font-bold text-teal-700 dark:text-teal-400">Sweety</h1>
       <div className="flex items-center gap-3">
         <ThemeToggle />
-        {(token) && (
+        {token && (
           <>
-            <span>Hi, {(name as string | null) }</span>
+            <span>Hi, {name ?? 'there'}</span>
             <button className="btn btn-secondary" onClick={() => dispatch(loggedOut())}>
               Log out
             </button>
