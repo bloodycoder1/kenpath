@@ -37,10 +37,10 @@ describe('API', () => {
 
     // Load modules after setting DATABASE_URL.
     app = (require('../src/app') as typeof import('../src/app')).default;
-    pool = (require('../src/db') as typeof import('../src/config/db')).default;
+    pool = (require('../src/config/db') as typeof import('../src/config/db')).default;
 
     await pool.query(
-      fs.readFileSync(path.join(__dirname, '../src/schema.sql'), 'utf8')
+      fs.readFileSync(path.join(__dirname, '../src/sql-db/schema.sql'), 'utf8')
     );
 
     async function signUp(email: string) {
